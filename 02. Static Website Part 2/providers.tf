@@ -1,0 +1,24 @@
+terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+
+backend "s3" {
+    bucket  = "staticpart2forlogs-124045328179-us-east-1-an"
+    key     = "terraform.tfstate"
+    region  = "us-east-1"
+    encrypt = true
+}
+}
+
+provider "aws" {
+  region = "us-east-1"
+  default_tags {
+    tags = {
+      project = "static-website"
+    }
+  }
+}

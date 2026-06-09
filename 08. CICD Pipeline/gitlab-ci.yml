@@ -1,0 +1,77 @@
+image:
+  name: hashicorp/terraform:latest
+  entrypoint: [""]
+
+stages:
+  - setup       
+  - init
+  - bootstrap
+  - plan
+  - apply
+  - destroy
+
+variables:
+   AWS_ROLE_ARN: "arn:aws:iam::124045328179:role/Task7-Terraform-Plan"
+   DEPLOYMENT_NAME: "kdyga-task3"
+
+.aws_auth:
+  id_tokens:
+    GITLAB_OIDC_TOKEN:
+      aud: https://gitlab.com
+  before_script:
+    - export AWS_WEB_IDENTITY_TOKEN_FILE=/tmp/web_identity_token
+    - echo "${GITLAB_OIDC_TOKEN}" > /tmp/web_identity_token
+
+setup:      
+  stage: setup
+  extends: .aws_auth
+  script:
+    - cd modules/bootstrap 
+    - terraform init
+    - terraform apply -auto-approve
+  when: manual
+
+init:
+  stage: init
+  extends: .aws_auth
+  script:
+    - terraform init -backend-config="bucket=${DEPLOYMENT_NAME}-bucket-terraform-states" -backend-config="region=us-east-1"
+
+bootstrap:
+  stage: bootstrap
+  extends: .aws_auth
+  variables:
+    AWS_ROLE_ARN: "arn:aws:iam::124045328179:role/Task7-Terraform-Apply"
+  script:
+    - terraform init -backend-config="bucket=${DEPLOYMENT_NAME}-bucket-terraform-states" -backend-config="region=us-east-1"
+    - terraform apply -target=aws_ecr_repository.main -auto-approve
+    
+terraform_plan:
+  stage: plan
+  extends: .aws_auth
+  script:
+    - terraform init -backend-config="bucket=${DEPLOYMENT_NAME}-bucket-terraform-states" -backend-config="region=us-east-1"
+    - terraform plan -out=$TF_PLAN_FILE
+  artifacts:
+    paths:
+      - $TF_PLAN_FILE
+    expire_in: 1 hour
+
+terraform_apply:
+  stage: apply
+  extends: .aws_auth
+  script:
+    - terraform init -backend-config="bucket=${DEPLOYMENT_NAME}-bucket-terraform-states" -backend-config="region=us-east-1"
+    - terraform apply -auto-approve $TF_PLAN_FILE
+  when: manual
+  dependencies:
+    - terraform_plan
+
+terraform_destroy:
+  stage: destroy
+  extends: .aws_auth
+  script:
+    - terraform init -backend-config="bucket=${DEPLOYMENT_NAME}-bucket-terraform-states" -backend-config="region=us-east-1"
+    - terraform destroy -auto-approve
+  when: manual
+

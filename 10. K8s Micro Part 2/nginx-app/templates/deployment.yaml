@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.deployment.name }}
+  namespace: {{ .Release.Namespace}}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+     {{- include "nginx-app.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "nginx-app.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+      - name: nginx
+        image: {{ required "Value image.repository in file values.yaml is required!" .Values.image.repository }}:{{ .Values.image.tag }}
+        ports:
+        - containerPort: {{ .Values.service.port}}
+        resources:
+          {{- toYaml .Values.resources | nindent 10 }}
+        volumeMounts:
+        - name: config-volume
+          mountPath: /etc/nginx/nginx.conf
+          subPath: nginx.conf
+        - name: secret-volume
+          mountPath: /etc/nginx/.htpasswd
+          subPath: .htpasswd
+        - name: storage-volume
+          mountPath: /usr/share/nginx/html
+      volumes:
+      - name: config-volume
+        configMap:
+          name: {{ .Values.configMap.name }}
+      - name: secret-volume
+        secret:
+          secretName: {{ .Values.secret.name }}
+      - name: storage-volume
+        persistentVolumeClaim:
+          claimName: {{ .Values.pvc.name }}

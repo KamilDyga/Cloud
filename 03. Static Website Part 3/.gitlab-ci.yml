@@ -1,0 +1,59 @@
+# This file is a template, and might need editing before it works on your project.
+# This is a sample GitLab CI/CD configuration file that should run without any modifications.
+# It demonstrates a basic 3 stage CI/CD pipeline. Instead of real tests or scripts,
+# it uses echo commands to simulate the pipeline execution.
+#
+# A pipeline is composed of independent jobs that run scripts, grouped into stages.
+# Stages run in sequential order, but jobs within stages run in parallel.
+#
+# For more information, see: https://docs.gitlab.com/ee/ci/yaml/#stages
+#
+# You can copy and paste this template into a new `.gitlab-ci.yml` file.
+# You should not add this template to an existing `.gitlab-ci.yml` file by using the `include:` keyword.
+#
+# To contribute improvements to CI/CD templates, please follow the Development guide at:
+# https://docs.gitlab.com/development/cicd/templates/
+# This specific template is located at:
+# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Getting-Started.gitlab-ci.yml
+image:
+  name: hashicorp/terraform:latest
+  entrypoint: [""]
+
+before_script:
+    - apk add --no-cache curl unzip
+    - curl -sSLo ./tflint.zip https://github.com/terraform-linters/tflint/releases/download/v0.50.3/tflint_linux_amd64.zip
+    - unzip tflint.zip && mv tflint /usr/local/bin/
+    - rm tflint.zip
+stages:
+  - init
+  - plan
+  - apply
+
+terraform_init:
+  stage: init
+  script:
+    - terraform init
+    - terraform fmt -check
+    - terraform validate
+    - tflint || true
+  artifacts:
+    paths:
+      - .terraform/
+      - .terraform.lock.hcl
+terraform_plan:
+  stage: plan
+  script:
+    - terraform plan -out=tfplan
+  artifacts:
+    paths:
+      - tfplan
+  only:
+    - main  # Opcjonalnie: uruchamiaj tylko dla gałęzi głównej
+
+terraform_apply:
+  stage: apply
+  script:
+    - terraform apply -auto-approve tfplan
+  when: manual  # Wymusza ręczne kliknięcie w GitLab
+  only:
+    - merge_requests

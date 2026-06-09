@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kdyga
+spec:
+  containers:
+  - name: web-container
+    image: httpd
+    ports:
+    - containerPort: 80

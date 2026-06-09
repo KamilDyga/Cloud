@@ -1,0 +1,11 @@
+Why Argo CD is beneficial for deploying applications?
+We use GitOps. It automates the deployment process, monitors resources, and detects configuration changes. It simplifies application lifecycle management and allows for a rollback in case of failure.
+
+Why mTLS is valuable in Kubernetes clusters?
+It encrypts traffic between pods and handles infrastructure matters. It makes it easy to block traffic at the network level and allows us to easily observe what is happening.
+
+When Argo CD should NOT be used and why?
+It should not be used for small, simple, or one-off deployments where the architectural complexity and operational overhead of maintaining Argo CD outweigh the benefits.
+
+When mTLS / Service Mesh should NOT be used and why?
+t should not be used in development environments where the operational overhead is not justified. Performance-critical applications proxies introduce an extra network hop, increasing latency. 

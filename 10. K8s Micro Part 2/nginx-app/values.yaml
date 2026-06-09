@@ -1,0 +1,33 @@
+nameOverride: ""
+fullnameOverride: ""
+replicaCount: 1
+image:
+  repository: nginx
+  tag: latest
+
+configMap:
+  name: nginx-config
+
+deployment: 
+  name: nginx-deployment
+
+service:
+  name: nginx-service
+  port: 80
+  type: LoadBalancer
+
+pvc: 
+  name: nginx-pvc
+  storage: 1Gi
+
+secret:
+  name: nginx-secret
+  htpasswd: "admin:$apr1$12345678$v/xyz1234567890"
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
